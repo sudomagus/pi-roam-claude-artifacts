@@ -1,5 +1,9 @@
 # Claude artifacts
 
+[![CI](https://github.com/sudomagus/pi-roam-claude-artifacts/actions/workflows/ci.yml/badge.svg)](https://github.com/sudomagus/pi-roam-claude-artifacts/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/sudomagus/pi-roam-claude-artifacts)](https://github.com/sudomagus/pi-roam-claude-artifacts/releases/latest)
+[![MIT license](https://img.shields.io/github/license/sudomagus/pi-roam-claude-artifacts)](LICENSE)
+
 Create, update, read and discuss your [claude.ai artifacts](https://code.claude.com/docs/en/artifacts) from any [Pi Roam](https://pi.dev) session. The agent works through your own Claude Code, so it gets the same artifact types, the same design guides and the same account as Claude Code itself.
 
 ![A saved artifact in a Pi conversation, with a button that opens it on claude.ai and one that copies its link](docs/images/card.png)
@@ -22,6 +26,8 @@ You need:
 pi-roam plugin install git:github.com/sudomagus/pi-roam-claude-artifacts
 ```
 
+To stay on one release, add its tag to the source, such as `@v0.1.0`.
+
 Every session has the tools from its next message on. Ask the agent "do Claude artifacts work here?": it checks the installation, and says how to fix what is missing.
 
 ## What the agent can do
@@ -42,8 +48,10 @@ Open **Claude artifacts** in the settings of your Pi, a project or a session to 
 
 A new artifact is private, and only you can share it, from its page on claude.ai. The agent changes your private artifacts without asking. It waits for your answer before it:
 
-- deletes anything, every time
+- deletes an artifact or one of its uploaded files, every time
+- deletes documents from a page's database, once per artifact and session
 - changes an artifact that other people can open, once per artifact and session
+- copies files from an artifact that is not your own, once per source and session
 - gives a page new powers, such as a database or your connectors
 - reads something Claude Code itself wants you to confirm, such as a page from another organization
 
@@ -78,6 +86,8 @@ Set these in the environment of the Pi server when you need them:
 
 - [How it works](docs/how-it-works.md): what runs where, and why the calls go through Claude
 - [Troubleshooting](docs/troubleshooting.md)
-- [Contribute](CONTRIBUTING.md)
+- [Contribute](CONTRIBUTING.md) and [report a vulnerability](SECURITY.md)
 
-This is a community plugin, not a product of Anthropic or Earendil. Claude is a trademark of Anthropic. Released under the [MIT license](LICENSE).
+## Disclaimer
+
+This is an independent community plugin, released under the [MIT license](LICENSE). It is not affiliated with, endorsed by or supported by Anthropic or Earendil. Claude is a trademark of Anthropic.
