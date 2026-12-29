@@ -31,6 +31,15 @@ it("asks once per artifact and audience before changing what others see", () => 
 	assert.equal(new Set(remembered).size, 3);
 });
 
+it("asks once per artifact before documents are deleted, not before they are written", () => {
+	const write = (slug: string, ...ops: string[]) =>
+		approvalFor("db_write", { slug, ops: ops.map((op) => ({ op, path: "rows/one" })) });
+	assert.equal(write("a1", "set", "merge", "update"), undefined);
+	assert.match(write("a1", "set", "delete")!.question, /Delete documents .*a1.*cannot be undone/);
+	assert.equal(write("a1", "delete")!.remember, write("a1", "delete", "delete")!.remember);
+	assert.notEqual(write("a1", "delete")!.remember, write("b2", "delete")!.remember);
+});
+
 it("names the powers a page asks for", () => {
 	const approval = approvalFor("declare_capabilities", { slug: "a1", capabilities: { db: {}, mcp: {} } });
 	assert.match(approval!.question, /use: db, mcp\./);

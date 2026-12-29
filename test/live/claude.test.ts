@@ -127,6 +127,22 @@ it("creates a deck from its type and gets the instructions to fill it", async ()
 	const deck = await call("create_from_type", { slug: type, title: "Pi live test deck" });
 	assert.ok(`${JSON.stringify(deck.data)}${deck.text}`.length > 10_000);
 	assert.ok(String(deck.data.url).startsWith("https://claude.ai/"));
+	const tokens = '{"color":{}}';
+	const files = [
+		{ as: "index.html", path: await file("source.html", page("Source")) },
+		{ as: "project/tokens.json", path: await file("tokens.json", tokens) },
+	];
+	const source = await call("publish_files", { title: "Pi live test source", icon: "palette", files });
+	const { slug } = deck.data;
+	const as = "project/ds/brand/tokens.json";
+	await call("copy_file", {
+		slug,
+		base_version: deck.data.version,
+		from_slug: source.data.slug,
+		from_path: "project/tokens.json",
+		as,
+	});
+	assert.ok((await call("read_file", { slug, path: as })).text.includes(tokens));
 });
 
 it("keeps data in a page's database", async () => {
@@ -137,6 +153,7 @@ it("keeps data in a page's database", async () => {
 	await call("db_write", { slug, ops: [{ op: "set", path: "rows/one", data: document }] });
 	const path = await file("two.json", JSON.stringify({ name: "two" }));
 	await call("db_write_files", { slug, files: [{ op: "set", path: "rows/two", file_path: path }] });
+	await call("db_write", { slug, ops: [{ op: "delete", path: "rows/gone" }] });
 	const { data, text } = await call("db_list", { slug, collection: "rows" });
 	assert.match(`${JSON.stringify(data)}${text}`, /row 199[\s\S]*two/);
 	assert.ok((await call("read_comments", { slug })).data);

@@ -68,7 +68,7 @@ export function artifactTool(
 				return answered({ data: data as JsonObject, text, files });
 			} catch (error) {
 				if (error instanceof ApprovalNeeded) {
-					approvals.want(tool.name, input, error.question);
+					approvals.want(tool.name, input, error);
 					throw new PluginError(
 						claudeArtifactsPlugin.id("approval-needed"),
 						`claude-artifacts: a person has to approve this first: ${error.question} Make the same call again and Pi asks them.`,

@@ -6,15 +6,12 @@ import { claudeEnvironment, findClaude } from "./claude-command.ts";
 import { ClaudeSession, contentText, stoppedProblem } from "./claude-session.ts";
 import { isRecord, type JsonRecord, recordAt, textAt } from "./json.ts";
 import { ApprovalNeeded, ClaudeProblem } from "./problem.ts";
-import { operationMessage, SYSTEM_PROMPT } from "./prompt.ts";
+import { type Consent, operationMessage, SYSTEM_PROMPT } from "./prompt.ts";
 
-export type Operation = {
+/** `allowed` is never true for a read: Claude Code only asks about one when it is unusual. */
+export type Operation = Consent & {
 	readonly tool: string;
 	readonly input: JsonRecord;
-	/** What a person approved, when this operation needed it. */
-	readonly approved?: string;
-	/** Whether Claude Code may run it when it asks: never for a read, which it only asks about when it is unusual. */
-	readonly allowed: boolean;
 	readonly signal?: AbortSignal;
 };
 
@@ -229,7 +226,7 @@ export class ClaudeRelay {
 				),
 			this.#operationMs,
 		);
-		connection.session.send(operationMessage(`${PREFIX}${operation.tool}`, operation.input, operation.approved));
+		connection.session.send(operationMessage(`${PREFIX}${operation.tool}`, operation.input, operation));
 		try {
 			await turn.over.promise;
 			return await turn.settled.promise;

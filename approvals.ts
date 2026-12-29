@@ -45,18 +45,40 @@ export function approvalFor(tool: string, input: JsonRecord): Approval | undefin
 			};
 	}
 	const audience = textAt(input, "shared_live");
-	if (audience === undefined || audience === "" || audience === "owner") return undefined;
+	if (audience !== undefined && audience !== "" && audience !== "owner")
+		return {
+			question: `Change ${artifact}, which reaches ${AUDIENCES[audience] ?? "other people"}. This holds for this session.`,
+			remember: `change:${slugOf(input)}:${audience}`,
+		};
+	if (deletesDocuments(input))
+		return {
+			question: `Delete documents from the database of ${artifact}. This cannot be undone. This holds for this session.`,
+			remember: `documents:${slugOf(input)}`,
+		};
+	return undefined;
+}
+
+/** What a person must approve before files of `source`, which is not their own artifact, are copied into theirs. */
+export function copyApproval(source: string, input: JsonRecord): Approval {
 	return {
-		question: `Change ${artifact}, which reaches ${AUDIENCES[audience] ?? "other people"}. This holds for this session.`,
-		remember: `change:${slugOf(input)}:${audience}`,
+		question:
+			`Copy files from ${linkOf(source)}, which is not your own, into ${nameOf(input)}. If it comes from another ` +
+			"organization, yours stays marked as written from outside. This holds for this session.",
+		remember: `copy:${source}:${slugOf(input)}`,
 	};
+}
+
+function deletesDocuments({ ops }: JsonRecord): boolean {
+	return Array.isArray(ops) && ops.some((each) => isRecord(each) && each.op === "delete");
 }
 
 /** The artifact by its title, which claude.ai checks against the slug before a change, else by its link. */
 function nameOf(input: JsonRecord): string {
 	const title = textAt(input, "artifact_title");
-	const slug = slugOf(input);
-	if (title !== undefined) return `the artifact “${title}”`;
+	return title === undefined ? linkOf(slugOf(input)) : `the artifact “${title}”`;
+}
+
+function linkOf(slug: string): string {
 	return `the artifact ${slug.startsWith("https://") ? slug : `https://claude.ai/code/artifact/${slug}`}`;
 }
 

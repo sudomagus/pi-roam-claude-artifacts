@@ -1,9 +1,10 @@
 import { posix } from "node:path";
+import { approvalFor, copyApproval } from "./approvals.ts";
 import { ARTIFACT_TOOLS, type ArtifactTool } from "./catalog.ts";
 import { type Answer, readAnswer } from "./relay/answer.ts";
 import { handOver, type MachineFiles } from "./relay/hand-over.ts";
 import { isRecord, type JsonRecord, textAt } from "./relay/json.ts";
-import { ClaudeProblem } from "./relay/problem.ts";
+import { ApprovalNeeded, ClaudeProblem } from "./relay/problem.ts";
 import type { ClaudeRelay } from "./relay/relay.ts";
 
 export type OperationsOptions = {
@@ -27,6 +28,7 @@ type LiveFile = {
 };
 
 const PAGE = "index.html";
+const SAME_TITLE_MAX = 100;
 
 /** Runs one of the catalog's tools: as Claude Code's own, or made of several of them. */
 export async function runTool(
@@ -36,6 +38,7 @@ export async function runTool(
 ): Promise<OperationAnswer> {
 	if (tool.name === "edit_version") return { ...(await editVersion(input, options)), saved: [] };
 	if (tool.name === "download_files") return downloadFiles(input, options);
+	if (tool.sourceField !== undefined) await checkSource(textAt(input, tool.sourceField) ?? "", input, options);
 	return { ...(await relayed(tool, input, options)), saved: [] };
 }
 
@@ -50,13 +53,36 @@ async function relayed(
 		const content = await relay.run({
 			tool: tool.name,
 			input: handed?.input ?? input,
-			allowed: tool.writes,
+			allowed: tool.writes && approvalFor(tool.name, input) === undefined,
 			...(approved === undefined ? {} : { approved }),
 			...(signal === undefined ? {} : { signal }),
 		});
 		return await readAnswer(content);
 	} finally {
 		await handed?.discard();
+	}
+}
+
+async function checkSource(source: string, input: JsonRecord, options: OperationsOptions): Promise<void> {
+	const { question, remember } = copyApproval(source, input);
+	const { approved } = options;
+	if (approved?.includes(question) || (await isOwn(source, options))) return;
+	if (approved === undefined) throw new ApprovalNeeded(question, remember);
+	throw new ApprovalNeeded(`${approved} ${question}`);
+}
+
+async function isOwn(artifact: string, options: OperationsOptions): Promise<boolean> {
+	const lookup = { ...options, approved: undefined };
+	try {
+		const { data } = await relayed(toolNamed("get_artifact"), { slug: artifact }, lookup);
+		const named = { query: data.title, limit: SAME_TITLE_MAX };
+		const { data: found } = await relayed(toolNamed("list_artifacts"), named, lookup);
+		return (Array.isArray(found.artifacts) ? found.artifacts : [])
+			.filter(isRecord)
+			.some(({ slug, rel }) => slug === data.slug && rel === "mine");
+	} catch (error) {
+		if (error instanceof ClaudeProblem && error.code === "failed") return false;
+		throw error;
 	}
 }
 

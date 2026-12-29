@@ -27,7 +27,11 @@ Claude Code offers three ways to reach artifacts. We tried each with version 2.1
 | The control protocol's `mcp_call` | With permission checks it answers "only Claude can call Artifacts tools here" |
 | A turn of Claude, with hooks and permissions | Does everything, and Claude Code's own checks stay in place |
 
-The plugin takes the third. It passes on what a person approved, and never claims an approval it does not have: Claude declines a deletion that nobody confirmed.
+The plugin takes the third. With each change it says what the person's rules in Pi decided: they approved it, or it runs without asking them. It never claims an approval it does not have, and Claude declines a change that comes without either.
+
+## Copies between artifacts
+
+Files copied from another organization mark an artifact as written from outside, for good. Before a copy, the plugin therefore looks the source up in the person's own list of artifacts, which takes two more calls. When it is theirs, the copy runs. Otherwise the call fails and says so, and the same call made again asks the person.
 
 ## Two tools made here
 

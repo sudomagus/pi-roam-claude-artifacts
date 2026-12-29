@@ -37,6 +37,8 @@ export type ArtifactTool = {
 	readonly writes: boolean;
 	/** The field of each entry of `files` that names a file on the agent's machine. */
 	readonly fileField?: FileField;
+	/** The field that names another artifact this one copies from. */
+	readonly sourceField?: "from_slug" | "from";
 };
 
 const text = (description: string): JsonSchema => ({ type: "string", description });
@@ -333,8 +335,10 @@ export const ARTIFACT_TOOLS: readonly ArtifactTool[] = [
 		switch: "publish",
 		words: "copy",
 		writes: true,
+		sourceField: "from_slug",
 		description:
-			"Copies published files, such as fonts or pictures, from one artifact into another as one new version.",
+			"Copies published files, such as a design system's tokens, fonts or pictures, from one artifact into another as " +
+			"one new version. A person approves a source that is not their own.",
 		parameters: input(["slug", "base_version", "from_slug", "from_path", "as"], {
 			slug: text("The artifact to copy into."),
 			base_version: baseVersion,
@@ -370,7 +374,9 @@ export const ARTIFACT_TOOLS: readonly ArtifactTool[] = [
 		switch: "publish",
 		words: "copy",
 		writes: true,
-		description: "Copies assets of one artifact into another's asset store.",
+		sourceField: "from",
+		description:
+			"Copies assets of one artifact into another's asset store. A person approves a source that is not their own.",
 		parameters: input(["slug", "from"], {
 			slug: text("The artifact to copy into."),
 			from: text("The artifact to copy from."),

@@ -19,13 +19,16 @@ export class ClaudeProblem extends Error {
 	}
 }
 
-/** Claude Code wants a person's answer to `question` before it runs the operation. Nothing ran. */
+/** A person has to answer `question` before the operation runs. Nothing ran. */
 export class ApprovalNeeded extends Error {
 	readonly question: string;
+	/** What their answer also holds for in the same session. */
+	readonly remember: string | undefined;
 
-	constructor(question: string) {
+	constructor(question: string, remember?: string) {
 		super(question);
 		this.name = "ApprovalNeeded";
 		this.question = question;
+		this.remember = remember;
 	}
 }

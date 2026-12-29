@@ -18,6 +18,7 @@ const hook = (callback_id, input) => ask({ subtype: "hook_callback", callback_id
 const finish = (fields = {}) => write({ type: "result", subtype: "success", is_error: false, result: "", ...fields });
 const say = (text) => write({ type: "assistant", message: { content: [{ type: "text", text }] } });
 
+const CHANGES = ["publish_files", "copy_file", "db_write", "delete_artifact"];
 const TOOLS = [
 	"guide",
 	"list_artifacts",
@@ -25,6 +26,7 @@ const TOOLS = [
 	"read_artifact",
 	"read_file",
 	"publish_files",
+	"copy_file",
 	"edit_version",
 	"db_write",
 	"delete_artifact",
@@ -62,7 +64,8 @@ function resultOf(name, input) {
 async function turn(content) {
 	const [, tool] = /^Tool: mcp__claude-artifacts__(\S+)$/m.exec(content);
 	const approved = /^The person approved this in Pi: (.*)$/m.exec(content)?.[1];
-	log({ turn: tool, content, approved });
+	const allowed = /^The person's rules in Pi let this change run without asking them\.$/m.test(content);
+	log({ turn: tool, content, approved, allowed });
 	const tool_name = `mcp__claude-artifacts__${tool}`;
 	if (scenario === "hang") return;
 	if (scenario === "crash") {
@@ -75,6 +78,10 @@ async function turn(content) {
 	}
 	if (scenario === "declines") {
 		say("I won't publish this.");
+		return finish();
+	}
+	if (CHANGES.includes(tool) && approved === undefined && !allowed) {
+		say("Nothing says the person consents to this.");
 		return finish();
 	}
 	if (scenario === "wrong-tool") {

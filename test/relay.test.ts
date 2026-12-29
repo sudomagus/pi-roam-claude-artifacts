@@ -123,6 +123,21 @@ describe("a permission", () => {
 		assert.ok((await log()).some(({ permission }) => permission === "allow"));
 	});
 
+	it("comes with the person's consent, without which Claude declines a change", async () => {
+		start();
+		await dataOf(publish);
+		await dataOf(read);
+		const turns = (await log()).filter(({ turn }) => turn !== undefined);
+		assert.deepEqual(
+			turns.map(({ turn, allowed, approved }) => [turn, allowed, approved]),
+			[
+				["publish_files", true, undefined],
+				["get_artifact", false, undefined],
+			],
+		);
+		await assert.rejects(relay.run({ ...publish, allowed: false }), problem("declined", /consents/));
+	});
+
 	it("is never given to a deletion nobody approved", async () => {
 		start();
 		await assert.rejects(relay.run(remove), new ApprovalNeeded("Claude asks about delete_artifact."));

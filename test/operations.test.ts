@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { approvalFor } from "../approvals.ts";
 import { ARTIFACT_TOOLS } from "../catalog.ts";
 import { runTool } from "../operations.ts";
 import type { JsonRecord } from "../relay/json.ts";
+import { ApprovalNeeded, ClaudeProblem } from "../relay/problem.ts";
 import type { Operation } from "../relay/relay.ts";
 
 type Served = Record<string, string>;
@@ -97,4 +99,73 @@ it("downloads the artifact's own files where asked, and none outside", async () 
 	assert.equal(saved.length, 2);
 	const outside = { slug: "a1", folder: "copy", paths: ["css/../../x"] };
 	await assert.rejects(call("download_files", outside, { "css/../../x": "" }), /does not stay in the folder/);
+});
+
+describe("a copy", () => {
+	const copies = {
+		copy_file: { slug: "a1", base_version: "2-b", from_slug: "d1", from_path: "tokens.json", as: "ds/tokens.json" },
+		copy_asset: { slug: "a1", from: "d1", ids: ["f"] },
+	};
+
+	/** Copies from artifact d1, listed with owner `rel`, or that cannot be read. */
+	async function copy(name: keyof typeof copies, rel: string | undefined, approved?: string, more: JsonRecord = {}) {
+		const ran: Operation[] = [];
+		const run = async (operation: Operation) => {
+			ran.push(operation);
+			if (operation.tool === "get_artifact" && rel === undefined) throw new ClaudeProblem("failed", "not found");
+			const answers: Record<string, JsonRecord> = {
+				get_artifact: { slug: "d1", title: "Brand" },
+				list_artifacts: {
+					artifacts: [
+						{ slug: "d2", rel: "mine" },
+						{ slug: "d1", rel },
+					],
+				},
+			};
+			return [{ type: "text", text: JSON.stringify(answers[operation.tool] ?? { version: "3-c" }) }];
+		};
+		const none = async () => assert.fail("a copy handles no file of the machine");
+		const options = {
+			relay: { run, folder: async () => folder },
+			files: { size: none, read: none, write: none },
+			approved,
+			signal: undefined,
+		};
+		const input = { ...copies[name], ...more };
+		const asked = await runTool(ARTIFACT_TOOLS.find((tool) => tool.name === name)!, input, options).then(
+			() => undefined,
+			(error: unknown) => {
+				assert.ok(error instanceof ApprovalNeeded, String(error));
+				return error;
+			},
+		);
+		return { asked, copied: ran.find(({ tool }) => tool === name) };
+	}
+
+	for (const name of ["copy_file", "copy_asset"] as const) {
+		it(`by ${name} from the person's own artifact asks nobody, and Claude may run it`, async () => {
+			const { asked, copied } = await copy(name, "mine");
+			assert.equal(asked, undefined);
+			assert.equal(copied?.allowed, true);
+		});
+
+		it(`by ${name} from another's artifact, or one that cannot be told, waits for a person`, async () => {
+			for (const rel of ["shared", undefined]) {
+				const { asked, copied } = await copy(name, rel);
+				assert.match(asked!.question, /artifact\/d1, which is not your own, into .*artifact\/a1/);
+				assert.equal(copied, undefined);
+				const again = await copy(name, rel, asked!.question);
+				assert.equal(again.copied?.approved, asked!.question);
+			}
+		});
+	}
+
+	it("into an artifact others can open asks for both at once", async () => {
+		const change = approvalFor("copy_file", { slug: "a1", shared_live: "org" })!.question;
+		const { asked } = await copy("copy_file", "shared", change, { shared_live: "org" });
+		assert.ok(asked?.question.startsWith(change));
+		assert.match(asked!.question, /which is not your own/);
+		const again = await copy("copy_file", "shared", asked!.question, { shared_live: "org" });
+		assert.ok(again.copied);
+	});
 });

@@ -82,6 +82,17 @@ it("asks once before changing an artifact others can open", async () => {
 	assert.equal(await p.turns("db_write"), 2);
 });
 
+it("copies from an artifact that is not the person's own only once they said yes, once per source", async () => {
+	const copy = (as: string) =>
+		`${TOOLS}copy_file({ slug: "a1", base_version: "2-b", from_slug: "d1", from_path: "tokens.json", as: "${as}" })`;
+	const asked = (as: string) =>
+		`await ${copy(as)}.then(() => { throw new Error("ran unasked"); }, (error) => text(error.message)); await ${copy(as)};`;
+	const answered = p.run(`${asked("a.json")} ${asked("b.json")} return "copied";`);
+	await p.answer(true);
+	assert.match(await answered, /a person has to approve this first[\s\S]*copied/);
+	assert.equal(await p.turns("copy_file"), 2);
+});
+
 it("gives no tool of a group switched off here", async () => {
 	await p.asServer(async (ctx) => {
 		const by = { kind: "person", person: owner.person } as const;

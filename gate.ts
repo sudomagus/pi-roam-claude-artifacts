@@ -28,16 +28,15 @@ const WHY = "The agent asks before it does what cannot be undone or reaches othe
  */
 export class Approvals {
 	readonly #remembered = new Set<string>();
-	readonly #wantedByClaude = new Map<string, string>();
+	readonly #wanted = new Map<string, Approval>();
 
-	/** Claude Code itself wants a person's answer for this call: the same call made again asks them. */
-	want(tool: string, input: JsonRecord, question: string): void {
-		this.#wantedByClaude.set(keyOf(tool, input), question);
+	/** This call turned out to need a person's answer when it ran: the same call made again asks them. */
+	want(tool: string, input: JsonRecord, approval: Approval): void {
+		this.#wanted.set(keyOf(tool, input), approval);
 	}
 
 	needed(tool: string, input: JsonRecord): Approval | undefined {
-		const question = this.#wantedByClaude.get(keyOf(tool, input));
-		return approvalFor(tool, input) ?? (question === undefined ? undefined : { question, remember: undefined });
+		return this.#wanted.get(keyOf(tool, input)) ?? approvalFor(tool, input);
 	}
 
 	/** What a person approved for this call, as Claude is told; `undefined` when it needs nobody. */
