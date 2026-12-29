@@ -4,6 +4,8 @@
 [![Latest release](https://img.shields.io/github/v/release/sudomagus/pi-roam-claude-artifacts)](https://github.com/sudomagus/pi-roam-claude-artifacts/releases/latest)
 [![MIT license](https://img.shields.io/github/license/sudomagus/pi-roam-claude-artifacts)](LICENSE)
 
+![Make Claude artifacts from Pi Roam: the plugin that lets your Pi agent build pages, slides and dashboards on claude.ai. In a Pi Roam chat, someone asks for a sales dashboard; an arrow leads to the finished dashboard on claude.ai.](docs/images/banner.png)
+
 Create, update, read and discuss your [claude.ai artifacts](https://code.claude.com/docs/en/artifacts) from any [Pi Roam](https://pi.dev) session. The agent works through your own Claude Code, so it gets the same artifact types, the same design guides and the same account as Claude Code itself.
 
 ![A saved artifact in a Pi conversation, with a button that opens it on claude.ai and one that copies its link](docs/images/card.png)
