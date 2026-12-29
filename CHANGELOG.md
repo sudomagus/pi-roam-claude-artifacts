@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.1]
 
 - Deleting documents from the database of a shared artifact asks a person for the deletion itself. Before, an approval to change that artifact also let deletions run for the rest of the session.
 

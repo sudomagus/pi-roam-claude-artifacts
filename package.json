@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-claude-artifacts",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Create, update, read and discuss your claude.ai artifacts from Pi, through your own Claude Code: the same tools, artifact types and design guides.",
 	"keywords": [
 		"pi-roam-plugin",
