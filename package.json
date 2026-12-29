@@ -1,0 +1,47 @@
+{
+	"name": "pi-roam-claude-artifacts",
+	"version": "0.1.0",
+	"description": "Create, update, read and discuss your claude.ai artifacts from Pi, through your own Claude Code: the same tools, artifact types and design guides.",
+	"keywords": [
+		"pi-roam-plugin",
+		"claude",
+		"claude-code",
+		"artifacts"
+	],
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts"
+	},
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.12.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "1.12.0",
+		"@biomejs/biome": "2.3.5",
+		"@testing-library/dom": "10.4.2",
+		"@types/node": "22.19.19",
+		"typescript": "7.1.1-rc"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
+		"test:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit \"test/*.test.tsx\"",
+		"test:live": "node --disable-warning=ExperimentalWarning --test --test-timeout=600000 \"test/live/*.test.ts\""
+	},
+	"repository": "github:sudomagus/pi-roam-claude-artifacts",
+	"author": "sudomagus",
+	"files": [
+		"*.ts",
+		"*.tsx",
+		"*.css",
+		"relay",
+		"docs",
+		"plugin.json",
+		"CHANGELOG.md"
+	]
+}
