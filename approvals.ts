@@ -45,15 +45,20 @@ export function approvalFor(tool: string, input: JsonRecord): Approval | undefin
 			};
 	}
 	const audience = textAt(input, "shared_live");
-	if (audience !== undefined && audience !== "" && audience !== "owner")
-		return {
-			question: `Change ${artifact}, which reaches ${AUDIENCES[audience] ?? "other people"}. This holds for this session.`,
-			remember: `change:${slugOf(input)}:${audience}`,
-		};
+	const reaches =
+		audience === undefined || audience === "" || audience === "owner"
+			? undefined
+			: `, which reaches ${AUDIENCES[audience] ?? "other people"}`;
+	// Before the audience: a person who approved changes to a shared artifact has not approved deletions from it.
 	if (deletesDocuments(input))
 		return {
-			question: `Delete documents from the database of ${artifact}. This cannot be undone. This holds for this session.`,
-			remember: `documents:${slugOf(input)}`,
+			question: `Delete documents from the database of ${artifact}${reaches ?? ""}. This cannot be undone. This holds for this session.`,
+			remember: `documents:${slugOf(input)}${reaches === undefined ? "" : `:${audience}`}`,
+		};
+	if (reaches !== undefined)
+		return {
+			question: `Change ${artifact}${reaches}. This holds for this session.`,
+			remember: `change:${slugOf(input)}:${audience}`,
 		};
 	return undefined;
 }

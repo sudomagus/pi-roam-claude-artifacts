@@ -82,6 +82,16 @@ it("asks once before changing an artifact others can open", async () => {
 	assert.equal(await p.turns("db_write"), 2);
 });
 
+it("asks again before deleting documents of a shared artifact whose changes were approved", async () => {
+	const write = (op: string) =>
+		`await ${TOOLS}db_write({ slug: "a1", shared_live: "public", ops: [{ op: "${op}", path: "a/b", data: {} }] });`;
+	const answered = p.run(`${write("set")} ${write("delete")} return "deleted";`);
+	await p.answer(true);
+	await p.answer(false);
+	assert.match(await answered, /did not approve this\. Nothing was changed/);
+	assert.equal(await p.turns("db_write"), 1);
+});
+
 it("copies from an artifact that is not the person's own only once they said yes, once per source", async () => {
 	const copy = (as: string) =>
 		`${TOOLS}copy_file({ slug: "a1", base_version: "2-b", from_slug: "d1", from_path: "tokens.json", as: "${as}" })`;

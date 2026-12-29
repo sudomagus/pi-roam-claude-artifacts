@@ -40,6 +40,13 @@ it("asks once per artifact before documents are deleted, not before they are wri
 	assert.notEqual(write("a1", "delete")!.remember, write("b2", "delete")!.remember);
 });
 
+it("asks about deleting documents of a shared artifact apart from other changes to it", () => {
+	const write = (op: string) =>
+		approvalFor("db_write", { slug: "a1", shared_live: "public", ops: [{ op, path: "a/b" }] })!;
+	assert.match(write("delete").question, /Delete documents .*a1.*anyone who has its link.*cannot be undone/);
+	assert.notEqual(write("delete").remember, write("set").remember);
+});
+
 it("names the powers a page asks for", () => {
 	const approval = approvalFor("declare_capabilities", { slug: "a1", capabilities: { db: {}, mcp: {} } });
 	assert.match(approval!.question, /use: db, mcp\./);
